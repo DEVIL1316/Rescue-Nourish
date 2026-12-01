@@ -35,6 +35,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           assigned_at?: string
           assigned_name?: string | null
@@ -98,6 +99,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           booked_by: string
           booker_name?: string | null
@@ -155,6 +157,7 @@ export type Database = {
           tracking_status: string
           urgency: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           delivered_at?: string | null
@@ -217,6 +220,7 @@ export type Database = {
           location: string
           longitude: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -244,6 +248,7 @@ export type Database = {
           receiver_id: string
           sender_id: string
         }
+        ComputedFields: never
         Insert: {
           attachment?: Json | null
           content: string
@@ -278,6 +283,7 @@ export type Database = {
           title: string
           urgency: string
         }
+        ComputedFields: never
         Insert: {
           category?: string
           created_at?: string
@@ -328,6 +334,7 @@ export type Database = {
           user_id: string
           website: string | null
         }
+        ComputedFields: never
         Insert: {
           contact_email?: string | null
           contact_phone?: string | null
@@ -383,6 +390,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -424,6 +432,7 @@ export type Database = {
           required_quantity: string | null
           urgency: string
         }
+        ComputedFields: never
         Insert: {
           contact_email?: string | null
           contact_phone?: string | null
@@ -473,6 +482,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -501,6 +511,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -520,6 +531,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           category: string
           created_at?: string
