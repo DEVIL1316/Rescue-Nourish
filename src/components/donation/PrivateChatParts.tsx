@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ExternalLink, MapPin, PackageCheck, Search } from 'lucide-react';
+import { Building2, ExternalLink, HandHeart, MapPin, PackageCheck, Search, Users } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -10,7 +10,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import type { DonationAttachment, LocationAttachment } from '@/lib/privateChat';
+import type { ConversationContact, DonationAttachment, LocationAttachment } from '@/lib/privateChat';
+import { Link } from 'react-router-dom';
 
 export type ShareableDonation = {
   id: string;
@@ -25,9 +26,9 @@ export type ShareableDonation = {
 export function LocationMapPreview({ location }: { location: LocationAttachment }) {
   const mapsKey = import.meta.env['VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_BROWSER_KEY'];
   const embedUrl = mapsKey
-    ? `https://www.google.com/maps/embed/v1/view?${new URLSearchParams({
+    ? `https://www.google.com/maps/embed/v1/place?${new URLSearchParams({
       key: mapsKey,
-      center: `${location.latitude},${location.longitude}`,
+      q: `${location.latitude},${location.longitude}`,
       zoom: '16',
     }).toString()}`
     : null;
@@ -60,6 +61,85 @@ export function LocationMapPreview({ location }: { location: LocationAttachment 
       )}
     </div>
   );
+}
+
+export function NewConversationDialog({
+  open,
+  onOpenChange,
+  contacts,
+  onSelect,
+  loading,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  contacts: ConversationContact[];
+  onSelect: (contact: ConversationContact) => void;
+  loading: boolean;
+}) {
+  const [query, setQuery] = useState('');
+  const filteredContacts = useMemo(() => {
+    const term = query.trim().toLocaleLowerCase();
+    if (!term) return contacts;
+    return contacts.filter(contact => [contact.name, contact.detail, contact.kind]
+      .some(value => value.toLocaleLowerCase().includes(term)));
+  }, [contacts, query]);
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-xl">
+        <DialogHeader>
+          <DialogTitle>Start a private conversation</DialogTitle>
+          <DialogDescription>Choose a food donor, NGO, or orphanage for a one-to-one chat.</DialogDescription>
+        </DialogHeader>
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search people or organizations" className="pl-9" aria-label="Search contacts" />
+        </div>
+        {loading ? (
+          <p className="py-8 text-center text-sm text-muted-foreground">Finding active community contacts…</p>
+        ) : filteredContacts.length ? (
+          <div className="divide-y divide-border border-y border-border">
+            {filteredContacts.map(contact => {
+              const ContactIcon = contact.kind === 'NGO' ? Building2 : contact.kind === 'Orphanage' ? HandHeart : Users;
+              return (
+                <Button
+                  key={contact.userId}
+                  type="button"
+                  variant="ghost"
+                  onClick={() => onSelect(contact)}
+                  className="h-auto w-full justify-start gap-3 whitespace-normal px-2 py-3 text-left"
+                >
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center bg-secondary text-secondary-foreground">
+                    <ContactIcon className="h-5 w-5" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block break-words font-semibold">{contact.name}</span>
+                    <span className="mt-1 block text-xs font-normal text-muted-foreground">{contact.kind}{contact.detail ? ` · ${contact.detail}` : ''}</span>
+                  </span>
+                  <MessageCircleIcon />
+                </Button>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="border-y border-dashed border-border py-8 text-center">
+            <p className="text-sm text-muted-foreground">
+              {contacts.length ? 'No contacts match that search.' : 'No active contacts are listed yet.'}
+            </p>
+            {!contacts.length && (
+              <Button asChild variant="outline" className="mt-4">
+                <Link to="/ngos">Browse the NGO directory</Link>
+              </Button>
+            )}
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function MessageCircleIcon() {
+  return <Users className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />;
 }
 
 export function DonationMessageCard({ donation }: { donation: DonationAttachment }) {
