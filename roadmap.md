@@ -7,7 +7,7 @@
 
 # Private chat, location, and donation sharing
 
-- [ ] Add secure one-to-one conversations alongside existing community rooms.
-- [ ] Share a current location with explicit consent and render a map preview.
-- [ ] Share authorized donation records as structured conversation cards.
-- [ ] Add private-chat entry points and verify private data stays out of community rooms.
+- [x] Add secure one-to-one conversations alongside existing community rooms.
+- [x] Share a current location with explicit consent and render a map preview.
+- [x] Share authorized donation records as structured conversation cards.
+- [x] Add private-chat entry points and verify private data stays out of community rooms.

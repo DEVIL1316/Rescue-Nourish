@@ -18,6 +18,7 @@ import { BookingSlots } from '@/components/donation/BookingSlots';
 import { FoodTypeSelect } from '@/components/donation/FoodTypeSelect';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { FOOD_TYPES, DONOR_TYPES, URGENCY_LEVELS, urgencyClasses, formatExpiry, isExpired, urgencyFromExpiry } from '@/lib/donationConstants';
+import { useNavigate } from 'react-router-dom';
 
 const SAMPLE_ORPHANAGES = [
   { id: 'sample-1', name: 'Sunshine Children\'s Home', location: 'Koramangala, Bangalore', contact_phone: '+91 80 2345 6789', contact_email: 'info@sunshinechildren.org', description: 'A loving home for abandoned and orphaned children providing education and care.', needs_description: 'School supplies, clothing, nutritious food', number_of_people: 85, created_by: 'system' },
@@ -29,6 +30,7 @@ const SAMPLE_ORPHANAGES = [
 
 export default function FoodDonations() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [donations, setDonations] = useState<any[]>([]);
   const [orphanages, setOrphanages] = useState<any[]>([]);
   const [showAddDonation, setShowAddDonation] = useState(false);
@@ -311,6 +313,17 @@ export default function FoodDonations() {
                     {d.description && <p className="text-xs text-gray-500 mt-1 line-clamp-2">{d.description}</p>}
                     <p className="text-xs text-gray-400 mt-2">By {d.profiles?.full_name || 'Anonymous'}</p>
                     <BookingSlots donationId={d.id} donorId={d.donor_id} />
+                    {user && d.donor_id !== user.id && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="mt-3 w-full"
+                        onClick={() => navigate(`/chat?to=${encodeURIComponent(d.donor_id)}`)}
+                      >
+                        <MessageCircle className="mr-2 h-4 w-4" /> Message donor
+                      </Button>
+                    )}
 
                   </CardContent>
                 </Card>
@@ -348,6 +361,17 @@ export default function FoodDonations() {
                         <p className="text-xs font-semibold text-orange-700">Needs:</p>
                         <p className="text-xs text-orange-600">{o.needs_description}</p>
                       </div>
+                    )}
+                    {user && o.created_by && o.created_by !== user.id && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="mt-3 w-full"
+                        onClick={() => navigate(`/chat?to=${encodeURIComponent(o.created_by)}`)}
+                      >
+                        <MessageCircle className="mr-2 h-4 w-4" /> Message orphanage
+                      </Button>
                     )}
                   </CardContent>
                 </Card>

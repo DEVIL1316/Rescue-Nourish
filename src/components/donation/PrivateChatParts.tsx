@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Building2, ExternalLink, HandHeart, MapPin, PackageCheck, Search, Users } from 'lucide-react';
+import { Building2, ExternalLink, HandHeart, MapPin, MessageCircle, PackageCheck, Search, Users } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -26,9 +26,9 @@ export type ShareableDonation = {
 export function LocationMapPreview({ location }: { location: LocationAttachment }) {
   const mapsKey = import.meta.env['VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_BROWSER_KEY'];
   const embedUrl = mapsKey
-    ? `https://www.google.com/maps/embed/v1/place?${new URLSearchParams({
+    ? `https://www.google.com/maps/embed/v1/view?${new URLSearchParams({
       key: mapsKey,
-      q: `${location.latitude},${location.longitude}`,
+      center: `${location.latitude},${location.longitude}`,
       zoom: '16',
     }).toString()}`
     : null;
@@ -116,7 +116,7 @@ export function NewConversationDialog({
                     <span className="block break-words font-semibold">{contact.name}</span>
                     <span className="mt-1 block text-xs font-normal text-muted-foreground">{contact.kind}{contact.detail ? ` · ${contact.detail}` : ''}</span>
                   </span>
-                  <MessageCircleIcon />
+                  <MessageCircle className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 </Button>
               );
             })}
@@ -136,10 +136,6 @@ export function NewConversationDialog({
       </DialogContent>
     </Dialog>
   );
-}
-
-function MessageCircleIcon() {
-  return <Users className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />;
 }
 
 export function DonationMessageCard({ donation }: { donation: DonationAttachment }) {
@@ -204,12 +200,14 @@ export function DonationShareDialog({
   donations,
   onShare,
   busy,
+  loading = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   donations: ShareableDonation[];
   onShare: (donation: ShareableDonation) => void;
   busy: boolean;
+  loading?: boolean;
 }) {
   const [query, setQuery] = useState('');
   const filteredDonations = useMemo(() => {
@@ -230,7 +228,9 @@ export function DonationShareDialog({
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search food or location" className="pl-9" aria-label="Search donations" />
         </div>
-        {filteredDonations.length ? (
+        {loading ? (
+          <p className="border-y border-dashed border-border py-8 text-center text-sm text-muted-foreground">Loading your donations…</p>
+        ) : filteredDonations.length ? (
           <div className="divide-y divide-border border-y border-border">
             {filteredDonations.map(donation => (
               <Button

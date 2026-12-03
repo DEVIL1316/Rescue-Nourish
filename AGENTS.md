@@ -1,3 +1,3 @@
 ## Architecture decisions
 
-- Group chat history and delivery use authenticated database RPCs and persisted message rows so notifications and chat share one source of truth.
+- Community and one-to-one chat use authenticated database RPCs and persisted, scope-separated message rows; private attachment data is validated and sanitized before storage.

@@ -49,8 +49,8 @@ export default function NGODirectory() {
     fetchNGOs();
   };
 
-  const contactNGO = (_ngoUserId: string) => {
-    navigate('/chat');
+  const contactNGO = (ngoUserId: string) => {
+    navigate(`/chat?to=${encodeURIComponent(ngoUserId)}`);
   };
 
   const copyContactInfo = (ngo: any) => {

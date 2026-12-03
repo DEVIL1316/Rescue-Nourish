@@ -45,6 +45,10 @@ export type PrivateThread = {
   unreadCount: number;
 };
 
+export function isUuid(value: string): boolean {
+  return /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value);
+}
+
 export function splitMessagesByScope<T extends { message_scope: string }>(messages: T[]) {
   const community: T[] = [];
   const privateMessages: T[] = [];
@@ -87,7 +91,7 @@ export function buildPrivateThreads(
       name: contact?.name ?? existing?.name ?? 'Community member',
       detail: contact?.detail ?? existing?.detail ?? 'Private conversation',
       kind: contact?.kind ?? existing?.kind ?? 'Community member',
-      lastMessage: latest ? message : existing.lastMessage,
+      lastMessage: latest || !existing ? message : existing.lastMessage,
       unreadCount,
     });
   }
