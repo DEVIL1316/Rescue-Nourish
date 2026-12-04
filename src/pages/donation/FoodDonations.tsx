@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Star, MapPin, Phone, Mail, Users, UserCheck, X, Brain, TrendingUp } from 'lucide-react';
+import { Plus, Star, MapPin, Phone, Mail, Users, UserCheck, X, Brain, TrendingUp, MessageCircle } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { LocationSelect } from '@/components/donation/LocationSelect';
 import { computeMatches, MatchResult } from '@/lib/smartMatching';
