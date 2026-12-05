@@ -11,3 +11,4 @@
 - [x] Share a current location with explicit consent and render a map preview.
 - [x] Share authorized donation records as structured conversation cards.
 - [x] Add private-chat entry points and verify private data stays out of community rooms.
+- [x] Show location and donation descriptions in direct-message previews.

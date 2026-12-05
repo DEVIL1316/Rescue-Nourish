@@ -14,6 +14,7 @@ import {
   isUuid,
   parseDonationAttachment,
   parseLocationAttachment,
+  privateMessagePreview,
   splitMessagesByScope,
   type ConversationContact,
   type DonationAttachment,
@@ -473,7 +474,7 @@ export default function DonorChat() {
                           <span className="truncate text-sm font-semibold">{thread.name}</span>
                           {thread.unreadCount > 0 && <Badge variant="secondary" className="shrink-0 font-mono">{thread.unreadCount}</Badge>}
                         </span>
-                        <span className="mt-1 block truncate text-xs font-normal text-muted-foreground">{thread.lastMessage.content}</span>
+                        <span className="mt-1 block truncate text-xs font-normal text-muted-foreground">{privateMessagePreview(thread.lastMessage)}</span>
                       </span>
                     </Button>
                   ))}

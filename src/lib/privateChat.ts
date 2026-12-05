@@ -147,3 +147,17 @@ export function parseDonationAttachment(value: Json | null): DonationAttachment 
     urgency: optionalText(record.urgency),
   };
 }
+
+export function privateMessagePreview(message: Pick<PrivateChatMessage, 'content' | 'attachment'>): string {
+  const content = message.content.trim();
+  const attachment = parseLocationAttachment(message.attachment)
+    ? 'Shared a location'
+    : parseDonationAttachment(message.attachment)
+      ? `Food donation: ${parseDonationAttachment(message.attachment)?.title ?? 'details shared'}`
+      : message.attachment
+        ? 'Shared an attachment'
+        : '';
+
+  if (content && attachment) return `${content} · ${attachment}`;
+  return content || attachment || 'Private message';
+}
