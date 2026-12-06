@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -12,19 +12,24 @@ import { toast } from '@/hooks/use-toast';
 import {
   buildPrivateThreads,
   isUuid,
+  MAX_PRIVATE_CHAT_IMAGE_DATA_URL_LENGTH,
   parseDonationAttachment,
+  parseImageAttachment,
   parseLocationAttachment,
   privateMessagePreview,
   splitMessagesByScope,
   type ConversationContact,
   type DonationAttachment,
+  type ImageAttachment,
   type LocationAttachment,
+  type PrivateMessageAttachment,
   type PrivateChatMessage,
 } from '@/lib/privateChat';
 import { channelAllowsRole, parseChatContent, uniqueChatRows } from '@/lib/chat';
 import {
   DonationMessageCard,
   DonationShareDialog,
+  ChatAttachmentTray,
   LocationMapPreview,
   LocationShareConsent,
   NewConversationDialog,
@@ -36,12 +41,14 @@ import {
   HandHeart,
   MapPin,
   MessageCircle,
+  Paperclip,
   PackagePlus,
   Plus,
   Radio,
   Send,
   Utensils,
   Users,
+  X,
 } from 'lucide-react';
 
 type ChannelId = 'all' | 'donor-ngo' | 'donor-orphan' | 'ngo-orphan';
@@ -83,6 +90,31 @@ function geolocationMessage(error: unknown) {
   return 'Could not get your location. Check your browser permission and try again.';
 }
 
+async function compressChatImage(file: File): Promise<ImageAttachment | null> {
+  const bitmap = await createImageBitmap(file);
+  try {
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d');
+    if (!context) return null;
+
+    for (const maxEdge of [1600, 1280, 960]) {
+      const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      for (const quality of [0.78, 0.66, 0.54]) {
+        const data = canvas.toDataURL('image/jpeg', quality);
+        if (data.length <= MAX_PRIVATE_CHAT_IMAGE_DATA_URL_LENGTH) {
+          return { kind: 'image', data };
+        }
+      }
+    }
+    return null;
+  } finally {
+    bitmap.close();
+  }
+}
+
 export default function DonorChat() {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -93,17 +125,23 @@ export default function DonorChat() {
   const [activePartnerId, setActivePartnerId] = useState<string | null>(null);
   const [intent, setIntent] = useState<Intent>('help');
   const [draft, setDraft] = useState('');
+  const [pendingImage, setPendingImage] = useState<ImageAttachment | null>(null);
   const [messages, setMessages] = useState<PrivateChatMessage[]>([]);
   const [contacts, setContacts] = useState<ConversationContact[]>([]);
   const [loading, setLoading] = useState(true);
   const [contactsLoading, setContactsLoading] = useState(true);
   const [sending, setSending] = useState(false);
+  const [processingImage, setProcessingImage] = useState(false);
+  const [attachmentTrayOpen, setAttachmentTrayOpen] = useState(false);
+  const [contactKindFilter, setContactKindFilter] = useState<ConversationContact['kind'] | null>(null);
   const [newConversationOpen, setNewConversationOpen] = useState(false);
   const [locationConsentOpen, setLocationConsentOpen] = useState(false);
   const [donationShareOpen, setDonationShareOpen] = useState(false);
   const [shareableDonations, setShareableDonations] = useState<ShareableDonation[]>([]);
   const [donationsLoading, setDonationsLoading] = useState(false);
   const endOfMessages = useRef<HTMLDivElement>(null);
+  const galleryInput = useRef<HTMLInputElement>(null);
+  const cameraInput = useRef<HTMLInputElement>(null);
 
   const visibleChannels = useMemo(
     () => role ? channels.filter(channel => channelAllowsRole(channel.id, role)) : [],
@@ -259,6 +297,11 @@ export default function DonorChat() {
   const visibleMessages = activeMode === 'community' ? roomMessages : privateMessages;
 
   useEffect(() => {
+    setPendingImage(null);
+    setAttachmentTrayOpen(false);
+  }, [activeMode, activePartnerId]);
+
+  useEffect(() => {
     if (activeMode !== 'private' || !user || !activePartnerId) return;
     void supabase.rpc('mark_private_messages_read', { _partner: activePartnerId })
       .then(({ error }) => {
@@ -276,7 +319,7 @@ export default function DonorChat() {
 
   const sendPrivate = async (
     content: string,
-    attachment: LocationAttachment | DonationAttachment | null = null,
+    attachment: PrivateMessageAttachment | null = null,
     alreadySending = false,
   ) => {
     if (!user || !activePartnerId || activePartnerId === user.id || (sending && !alreadySending)) return false;
@@ -300,12 +343,15 @@ export default function DonorChat() {
   const submitMessage = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const content = draft.trim();
-    if (!content || sending) return;
+    if (sending || processingImage || (!content && !(activeMode === 'private' && pendingImage))) return;
 
     if (activeMode === 'private') {
-      await sendPrivate(content);
+      const sent = await sendPrivate(content, pendingImage);
+      if (sent && pendingImage) setPendingImage(null);
+      setAttachmentTrayOpen(false);
       return;
     }
+    if (!content) return;
     if (!role || !currentChannel) return;
     setSending(true);
     const { error } = await supabase.rpc('send_chat_message', {
@@ -353,7 +399,8 @@ export default function DonorChat() {
   };
 
   const openDonationPicker = async () => {
-    if (!user) return;
+    if (!user || !activePartnerId) return;
+    setAttachmentTrayOpen(false);
     setShareableDonations([]);
     setDonationsLoading(true);
     setDonationShareOpen(true);
@@ -383,6 +430,56 @@ export default function DonorChat() {
       urgency: donation.urgency,
     };
     if (await sendPrivate('', attachment)) setDonationShareOpen(false);
+  };
+
+  const selectImage = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    setAttachmentTrayOpen(false);
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      toast({ title: 'Unsupported image format', description: 'Choose a JPEG, PNG, or WebP image.', variant: 'destructive' });
+      return;
+    }
+    if (file.size > 12 * 1024 * 1024) {
+      toast({ title: 'Image is too large', description: 'Choose an image smaller than 12 MB.', variant: 'destructive' });
+      return;
+    }
+
+    setProcessingImage(true);
+    try {
+      const image = await compressChatImage(file);
+      if (!image) {
+        toast({ title: 'Could not prepare image', description: 'Choose a smaller image and try again.', variant: 'destructive' });
+      } else {
+        setPendingImage(image);
+      }
+    } catch {
+      toast({ title: 'Could not prepare image', description: 'Try another JPEG, PNG, or WebP image.', variant: 'destructive' });
+    } finally {
+      setProcessingImage(false);
+    }
+  };
+
+  const openContactPicker = (kind: 'NGO' | 'Orphanage') => {
+    setContactKindFilter(kind);
+    setAttachmentTrayOpen(false);
+    setNewConversationOpen(true);
+  };
+
+  const openLocationConsent = () => {
+    setAttachmentTrayOpen(false);
+    setLocationConsentOpen(true);
+  };
+
+  const openGallery = () => {
+    setAttachmentTrayOpen(false);
+    galleryInput.current?.click();
+  };
+
+  const openCamera = () => {
+    setAttachmentTrayOpen(false);
+    cameraInput.current?.click();
   };
 
   const ownName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'You';
@@ -543,6 +640,7 @@ export default function DonorChat() {
                     const IntentIcon = messageIntent ? intentIcons[messageIntent] : null;
                     const location = isPrivate ? parseLocationAttachment(message.attachment) : null;
                     const donation = isPrivate ? parseDonationAttachment(message.attachment) : null;
+                    const image = isPrivate ? parseImageAttachment(message.attachment) : null;
                     return (
                       <article key={message.id} className={`flex gap-3 ${isOwn ? 'flex-row-reverse' : ''}`}>
                         <div className={`flex h-9 w-9 shrink-0 items-center justify-center text-xs font-bold ${isOwn ? 'bg-secondary text-secondary-foreground' : 'bg-muted text-foreground'}`} aria-hidden="true">
@@ -560,9 +658,10 @@ export default function DonorChat() {
                                 <IntentIcon className="h-3 w-3" /> {intentLabels[messageIntent]}
                               </span>
                             )}
-                            {(isPrivate ? message.content : parsed?.text) && <p className="whitespace-pre-wrap">{isPrivate ? message.content : parsed?.text}</p>}
+                            {(isPrivate ? message.content : parsed?.text) && !(image && message.content === 'Shared an image') && <p className="whitespace-pre-wrap">{isPrivate ? message.content : parsed?.text}</p>}
                             {location && <LocationMapPreview location={location} />}
                             {donation && <DonationMessageCard donation={donation} />}
+                            {image && <img src={image.data} alt="Shared image" loading="lazy" className="mt-2 block max-h-80 max-w-full object-contain" />}
                           </div>
                         </div>
                       </article>
@@ -584,16 +683,33 @@ export default function DonorChat() {
                       })}
                     </div>
                   )}
+                  {activeMode === 'private' && pendingImage && (
+                    <div className="mb-3 flex items-center gap-3 border border-border bg-muted/40 p-2">
+                      <img src={pendingImage.data} alt="Selected image preview" className="h-16 w-16 shrink-0 object-cover" />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-semibold">Photo ready to send</p>
+                        <p className="text-xs text-muted-foreground">Compressed for this private conversation</p>
+                      </div>
+                      <Button type="button" variant="ghost" size="icon" aria-label="Remove selected image" onClick={() => setPendingImage(null)}>
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  )}
                   <div className="flex items-end gap-2">
                     {activeMode === 'private' && (
-                      <div className="flex shrink-0 items-center gap-1">
-                        <Button type="button" variant="outline" size="icon" aria-label="Share current location" title="Share current location" disabled={sending || !activePartnerId} onClick={() => setLocationConsentOpen(true)}>
-                          <MapPin className="h-4 w-4" />
-                        </Button>
-                        <Button type="button" variant="outline" size="icon" aria-label="Share a food donation" title="Share a food donation" disabled={sending || !activePartnerId} onClick={() => void openDonationPicker()}>
-                          <PackagePlus className="h-4 w-4" />
-                        </Button>
-                      </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        aria-label="Open sharing options"
+                        aria-expanded={attachmentTrayOpen}
+                        aria-controls="chat-sharing-tray"
+                        title="Open sharing options"
+                        disabled={sending || processingImage || !activePartnerId}
+                        onClick={() => setAttachmentTrayOpen(value => !value)}
+                      >
+                        <Paperclip className="h-4 w-4" />
+                      </Button>
                     )}
                     <Textarea
                       value={draft}
@@ -608,15 +724,28 @@ export default function DonorChat() {
                       aria-label={activeMode === 'private' ? 'Write a private message' : 'Write a message'}
                       maxLength={1000}
                       rows={2}
-                      disabled={(activeMode === 'community' && !role) || (activeMode === 'private' && !activePartnerId) || sending}
+                      disabled={(activeMode === 'community' && !role) || (activeMode === 'private' && !activePartnerId) || sending || processingImage}
                       className="min-h-[52px] resize-none"
                     />
-                    <Button type="submit" size="icon" aria-label="Send message" disabled={!draft.trim() || sending || (activeMode === 'community' && !role) || (activeMode === 'private' && !activePartnerId)}>
+                    <Button type="submit" size="icon" aria-label="Send message" disabled={(!draft.trim() && !pendingImage) || sending || processingImage || (activeMode === 'community' && !role) || (activeMode === 'private' && !activePartnerId)}>
                       <Send className="h-4 w-4" />
                     </Button>
                   </div>
+                  {activeMode === 'private' && attachmentTrayOpen && (
+                    <ChatAttachmentTray
+                      disabled={sending || processingImage || !activePartnerId}
+                      onGallery={openGallery}
+                      onCamera={openCamera}
+                      onLocation={openLocationConsent}
+                      onNGO={() => openContactPicker('NGO')}
+                      onOrphanage={() => openContactPicker('Orphanage')}
+                      onDonation={() => void openDonationPicker()}
+                    />
+                  )}
+                  <input ref={galleryInput} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" aria-label="Choose an image from gallery" onChange={selectImage} />
+                  <input ref={cameraInput} type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="hidden" aria-label="Take a photo" onChange={selectImage} />
                   <div className="mt-2 flex justify-between text-[11px] text-muted-foreground">
-                    <span>Enter to send · Shift+Enter for a new line</span>
+                    <span>{processingImage ? 'Preparing photo…' : 'Enter to send · Shift+Enter for a new line'}</span>
                     <span>{draft.length}/1000</span>
                   </div>
                 </form>
@@ -631,10 +760,16 @@ export default function DonorChat() {
         onOpenChange={setNewConversationOpen}
         contacts={contacts}
         loading={contactsLoading}
+        kindFilter={contactKindFilter}
+        onOpenChange={open => {
+          setNewConversationOpen(open);
+          if (!open) setContactKindFilter(null);
+        }}
         onSelect={contact => {
           setActivePartnerId(contact.userId);
           setActiveMode('private');
           setNewConversationOpen(false);
+          setContactKindFilter(null);
         }}
       />
       <LocationShareConsent

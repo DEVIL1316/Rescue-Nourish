@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { privateMessagePreview } from './privateChat';
+import { MAX_PRIVATE_CHAT_IMAGE_DATA_URL_LENGTH, parseImageAttachment, privateMessagePreview } from './privateChat';
 
 describe('private chat previews', () => {
   test('shows a location label when the latest message only contains a location', () => {
@@ -28,5 +28,25 @@ describe('private chat previews', () => {
         urgency: 'high',
       },
     })).toBe('Food donation: Fresh meals');
+  });
+
+  test('accepts supported compressed image attachments', () => {
+    expect(parseImageAttachment({ kind: 'image', data: 'data:image/jpeg;base64,aGVsbG8=' }))
+      .toEqual({ kind: 'image', data: 'data:image/jpeg;base64,aGVsbG8=' });
+  });
+
+  test('rejects unsupported image formats and oversized data URLs', () => {
+    expect(parseImageAttachment({ kind: 'image', data: 'data:image/svg+xml;base64,PHN2Zz4=' })).toBeNull();
+    expect(parseImageAttachment({
+      kind: 'image',
+      data: `data:image/jpeg;base64,${'A'.repeat(MAX_PRIVATE_CHAT_IMAGE_DATA_URL_LENGTH)}`,
+    })).toBeNull();
+  });
+
+  test('shows a clear conversation preview for an image-only message', () => {
+    expect(privateMessagePreview({
+      content: 'Shared an image',
+      attachment: { kind: 'image', data: 'data:image/jpeg;base64,aGVsbG8=' },
+    })).toBe('Shared an image · Shared an image');
   });
 });

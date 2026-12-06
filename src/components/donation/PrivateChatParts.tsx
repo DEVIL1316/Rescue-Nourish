@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Building2, ExternalLink, HandHeart, MapPin, MessageCircle, PackageCheck, Search, Users } from 'lucide-react';
+import { Building2, Camera, ExternalLink, HandHeart, Image as ImageIcon, MapPin, MessageCircle, PackagePlus, PackageCheck, Search, Users } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -69,27 +69,41 @@ export function NewConversationDialog({
   contacts,
   onSelect,
   loading,
+  kindFilter = null,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   contacts: ConversationContact[];
   onSelect: (contact: ConversationContact) => void;
   loading: boolean;
+  kindFilter?: ConversationContact['kind'] | null;
 }) {
   const [query, setQuery] = useState('');
+  const kindContacts = useMemo(
+    () => kindFilter ? contacts.filter(contact => contact.kind === kindFilter) : contacts,
+    [contacts, kindFilter],
+  );
   const filteredContacts = useMemo(() => {
     const term = query.trim().toLocaleLowerCase();
-    if (!term) return contacts;
-    return contacts.filter(contact => [contact.name, contact.detail, contact.kind]
+    if (!term) return kindContacts;
+    return kindContacts.filter(contact => [contact.name, contact.detail, contact.kind]
       .some(value => value.toLocaleLowerCase().includes(term)));
-  }, [contacts, query]);
+  }, [kindContacts, query]);
+  const title = kindFilter === 'NGO'
+    ? 'Choose an NGO'
+    : kindFilter === 'Orphanage'
+      ? 'Choose an orphanage'
+      : 'Start a private conversation';
+  const description = kindFilter
+    ? `Choose a ${kindFilter.toLocaleLowerCase()} for a one-to-one chat.`
+    : 'Choose a food donor, NGO, or orphanage for a one-to-one chat.';
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>Start a private conversation</DialogTitle>
-          <DialogDescription>Choose a food donor, NGO, or orphanage for a one-to-one chat.</DialogDescription>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -124,9 +138,15 @@ export function NewConversationDialog({
         ) : (
           <div className="border-y border-dashed border-border py-8 text-center">
             <p className="text-sm text-muted-foreground">
-              {contacts.length ? 'No contacts match that search.' : 'No active contacts are listed yet.'}
+              {kindContacts.length
+                ? 'No contacts match that search.'
+                : kindFilter === 'NGO'
+                  ? 'No active NGOs are listed yet.'
+                  : kindFilter === 'Orphanage'
+                    ? 'No active orphanages are listed yet.'
+                    : 'No active contacts are listed yet.'}
             </p>
-            {!contacts.length && (
+            {(!kindContacts.length && (!kindFilter || kindFilter === 'NGO')) && (
               <Button asChild variant="outline" className="mt-4">
                 <Link to="/ngos">Browse the NGO directory</Link>
               </Button>
@@ -135,6 +155,55 @@ export function NewConversationDialog({
         )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+export function ChatAttachmentTray({
+  disabled,
+  onGallery,
+  onCamera,
+  onLocation,
+  onNGO,
+  onOrphanage,
+  onDonation,
+}: {
+  disabled: boolean;
+  onGallery: () => void;
+  onCamera: () => void;
+  onLocation: () => void;
+  onNGO: () => void;
+  onOrphanage: () => void;
+  onDonation: () => void;
+}) {
+  const options = [
+    { label: 'Gallery', icon: ImageIcon, onSelect: onGallery },
+    { label: 'Camera', icon: Camera, onSelect: onCamera },
+    { label: 'Location', icon: MapPin, onSelect: onLocation },
+    { label: 'NGOs', icon: Building2, onSelect: onNGO },
+    { label: 'Orphanages', icon: HandHeart, onSelect: onOrphanage },
+    { label: 'Food donation', icon: PackagePlus, onSelect: onDonation },
+  ];
+
+  return (
+    <div id="chat-sharing-tray" className="mt-3 border-t border-border pt-3">
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+        {options.map(({ label, icon: Icon, onSelect }) => (
+          <Button
+            key={label}
+            type="button"
+            variant="ghost"
+            disabled={disabled}
+            onClick={onSelect}
+            className="h-auto min-w-0 flex-col gap-2 whitespace-normal px-2 py-2 text-xs"
+          >
+            <span className="flex aspect-square w-full max-w-12 items-center justify-center border border-border bg-background text-primary">
+              <Icon className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <span className="text-center leading-tight">{label}</span>
+          </Button>
+        ))}
+      </div>
+    </div>
   );
 }
 

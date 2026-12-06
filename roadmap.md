@@ -12,3 +12,10 @@
 - [x] Share authorized donation records as structured conversation cards.
 - [x] Add private-chat entry points and verify private data stays out of community rooms.
 - [x] Show location and donation descriptions in direct-message previews.
+
+# Chat attachment tray
+
+- [ ] Add an expandable composer tray for gallery, camera, location, NGO, orphanage, and donation sharing.
+- [ ] Compress and securely send private chat images; render them in the conversation.
+- [ ] Test image attachment parsing and private-message previews.
+- [ ] Verify the sharing tray and image rendering in the preview.

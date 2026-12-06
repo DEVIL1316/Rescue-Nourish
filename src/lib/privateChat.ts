@@ -18,6 +18,15 @@ export type DonationAttachment = {
   urgency: string | null;
 };
 
+export type ImageAttachment = {
+  kind: 'image';
+  data: string;
+};
+
+export type PrivateMessageAttachment = LocationAttachment | DonationAttachment | ImageAttachment;
+
+export const MAX_PRIVATE_CHAT_IMAGE_DATA_URL_LENGTH = 800_000;
+
 export type PrivateChatMessage = {
   id: string;
   sender_id: string;
@@ -148,15 +157,31 @@ export function parseDonationAttachment(value: Json | null): DonationAttachment 
   };
 }
 
+export function parseImageAttachment(value: Json | null): ImageAttachment | null {
+  const record = recordValue(value);
+  if (!record || record.kind !== 'image' || typeof record.data !== 'string') return null;
+  if (
+    record.data.length > MAX_PRIVATE_CHAT_IMAGE_DATA_URL_LENGTH ||
+    !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(record.data)
+  ) return null;
+
+  return { kind: 'image', data: record.data };
+}
+
 export function privateMessagePreview(message: Pick<PrivateChatMessage, 'content' | 'attachment'>): string {
   const content = message.content.trim();
-  const attachment = parseLocationAttachment(message.attachment)
+  const location = parseLocationAttachment(message.attachment);
+  const donation = parseDonationAttachment(message.attachment);
+  const image = parseImageAttachment(message.attachment);
+  const attachment = location
     ? 'Shared a location'
-    : parseDonationAttachment(message.attachment)
-      ? `Food donation: ${parseDonationAttachment(message.attachment)?.title ?? 'details shared'}`
-      : message.attachment
-        ? 'Shared an attachment'
-        : '';
+    : donation
+      ? `Food donation: ${donation.title}`
+      : image
+        ? 'Shared an image'
+        : message.attachment
+          ? 'Shared an attachment'
+          : '';
 
   if (content && attachment) return `${content} · ${attachment}`;
   return content || attachment || 'Private message';
