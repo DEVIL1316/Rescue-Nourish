@@ -68,6 +68,7 @@ export function brokeredPreviewStorage(): PreviewAuthStorage | undefined {
   const parentWindow = window.parent as Window | null;
   const framed = parentWindow !== null && parentWindow !== window;
   if (!projectId || !framed) return safeLocalStorage();
+  if (!projectId || !framed) return localStorage;
 
   // Post only to the real editor ancestor, validated as a Lovable origin, so the
   // session token can never reach an untrusted embedder.
@@ -130,6 +131,7 @@ export function brokeredPreviewStorage(): PreviewAuthStorage | undefined {
           if (local !== undefined && readLocal(key) === local) {
             try { localStorage.removeItem(key); } catch { /* blocked storage: the editor already revoked the session */ }
           }
+          if (local !== undefined && readLocal(key) === local) localStorage.removeItem(key);
           return null;
         }
         // Seed this origin so a new tab, whose editor holds no session, stays signed in.
@@ -148,12 +150,18 @@ export function brokeredPreviewStorage(): PreviewAuthStorage | undefined {
             if (res.value === '') localStorage.removeItem(key);
             else localStorage.setItem(key, res.value);
           } catch { /* storage full: the editor still holds the session */ }
+      localStorage.setItem(key, value);
+      return request('lovable-preview-auth:set', key, value).then((res) => {
+        if (res?.ok && res.value !== null && localStorage.getItem(key) === value) {
+          if (res.value === '') localStorage.removeItem(key);
+          else localStorage.setItem(key, res.value);
         }
       });
     },
     removeItem: (key) => {
       const local = readLocal(key);
       try { localStorage.removeItem(key); } catch { /* blocked storage: the editor still revokes the session */ }
+      localStorage.removeItem(key);
       return request('lovable-preview-auth:remove', key, local ?? undefined).then(() => {});
     },
   };
