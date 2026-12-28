@@ -35,6 +35,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           assigned_at?: string
           assigned_name?: string | null
@@ -98,6 +99,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           booked_by: string
           booker_name?: string | null
@@ -155,6 +157,7 @@ export type Database = {
           tracking_status: string
           urgency: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           delivered_at?: string | null
@@ -217,6 +220,7 @@ export type Database = {
           location: string
           longitude: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -235,26 +239,33 @@ export type Database = {
       }
       messages: {
         Row: {
+          attachment: Json | null
           content: string
           created_at: string
           id: string
           is_read: boolean
+          message_scope: string
           receiver_id: string
           sender_id: string
         }
+        ComputedFields: never
         Insert: {
+          attachment?: Json | null
           content: string
           created_at?: string
           id?: string
           is_read?: boolean
+          message_scope?: string
           receiver_id: string
           sender_id: string
         }
         Update: {
+          attachment?: Json | null
           content?: string
           created_at?: string
           id?: string
           is_read?: boolean
+          message_scope?: string
           receiver_id?: string
           sender_id?: string
         }
@@ -272,6 +283,7 @@ export type Database = {
           title: string
           urgency: string
         }
+        ComputedFields: never
         Insert: {
           category?: string
           created_at?: string
@@ -322,6 +334,7 @@ export type Database = {
           user_id: string
           website: string | null
         }
+        ComputedFields: never
         Insert: {
           contact_email?: string | null
           contact_phone?: string | null
@@ -377,6 +390,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -418,6 +432,7 @@ export type Database = {
           required_quantity: string | null
           urgency: string
         }
+        ComputedFields: never
         Insert: {
           contact_email?: string | null
           contact_phone?: string | null
@@ -467,6 +482,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -495,6 +511,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -514,6 +531,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           category: string
           created_at?: string
@@ -544,6 +562,10 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      mark_private_messages_read: {
+        Args: { _partner: string }
+        Returns: number
       }
       mcp_list_ngos: {
         Args: { _limit?: number }
@@ -583,6 +605,10 @@ export type Database = {
       send_chat_message: {
         Args: { _channel: string; _content: string }
         Returns: number
+      }
+      send_private_message: {
+        Args: { _attachment?: Json; _content: string; _receiver: string }
+        Returns: string
       }
     }
     Enums: {

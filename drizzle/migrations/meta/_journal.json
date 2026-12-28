@@ -33,6 +33,29 @@
     {
       "idx": 4,
       "version": "7",
+      "when": 1793882988841,
+      "tag": "0004_route_chat_to_eligible_roles",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1793883045957,
+      "tag": "0005_persist_chat_and_notify_room_members",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1794193421551,
+      "tag": "0006_private_chat_location_and_donation_cards",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796533105944,
+      "tag": "0007_allow_private_chat_images",
       "when": 1793772176265,
       "tag": "0004_add_location_geocodes_cache",
       "breakpoints": true
