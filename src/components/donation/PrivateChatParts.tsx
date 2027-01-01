@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Building2, Camera, ExternalLink, HandHeart, Image as ImageIcon, MapPin, MessageCircle, PackagePlus, PackageCheck, Search, Users } from 'lucide-react';
+import { Building2, Camera, ExternalLink, HandHeart, Image as ImageIcon, MapPin, MessageCircle, PackagePlus, PackageCheck, Search, Users, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -160,6 +160,7 @@ export function NewConversationDialog({
 
 export function ChatAttachmentTray({
   disabled,
+  onClose,
   onGallery,
   onCamera,
   onLocation,
@@ -168,6 +169,7 @@ export function ChatAttachmentTray({
   onDonation,
 }: {
   disabled: boolean;
+  onClose: () => void;
   onGallery: () => void;
   onCamera: () => void;
   onLocation: () => void;
@@ -176,28 +178,37 @@ export function ChatAttachmentTray({
   onDonation: () => void;
 }) {
   const options = [
-    { label: 'Gallery', icon: ImageIcon, onSelect: onGallery },
-    { label: 'Camera', icon: Camera, onSelect: onCamera },
-    { label: 'Location', icon: MapPin, onSelect: onLocation },
-    { label: 'NGOs', icon: Building2, onSelect: onNGO },
-    { label: 'Orphanages', icon: HandHeart, onSelect: onOrphanage },
-    { label: 'Food donation', icon: PackagePlus, onSelect: onDonation },
+    { label: 'Gallery', icon: ImageIcon, tone: 'text-primary', onSelect: onGallery },
+    { label: 'Camera', icon: Camera, tone: 'text-accent-foreground', onSelect: onCamera },
+    { label: 'Location', icon: MapPin, tone: 'text-primary', onSelect: onLocation },
+    { label: 'NGOs', icon: Building2, tone: 'text-secondary-foreground', onSelect: onNGO },
+    { label: 'Orphanages', icon: HandHeart, tone: 'text-accent-foreground', onSelect: onOrphanage },
+    { label: 'Food donation', icon: PackagePlus, tone: 'text-primary', onSelect: onDonation },
   ];
 
   return (
-    <div id="chat-sharing-tray" className="mt-3 border-t border-border pt-3">
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-        {options.map(({ label, icon: Icon, onSelect }) => (
+    <div id="chat-sharing-tray" role="group" aria-label="Share in this private chat" className="mt-4 border-t border-border bg-muted/20 px-2 pb-2 pt-3 sm:px-4">
+      <div className="mx-auto mb-3 h-1.5 w-16 bg-muted-foreground/30" aria-hidden="true" />
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <p className="font-mono text-[11px] uppercase tracking-wide text-muted-foreground">Share in this private chat</p>
+        <Button type="button" variant="ghost" size="icon" className="h-8 w-8" aria-label="Close sharing options" onClick={onClose}>
+          <X className="h-4 w-4" />
+        </Button>
+      </div>
+      <div className="grid grid-cols-3 gap-x-2 gap-y-4 sm:grid-cols-4">
+        {options.map(({ label, icon: Icon, tone, onSelect }) => (
           <Button
             key={label}
             type="button"
             variant="ghost"
             disabled={disabled}
             onClick={onSelect}
-            className="h-auto min-w-0 flex-col gap-2 whitespace-normal px-2 py-2 text-xs"
+            className="group h-auto min-w-0 flex-col gap-2 whitespace-normal px-1 py-1 text-xs"
+            aria-label={label}
+            title={label}
           >
-            <span className="flex aspect-square w-full max-w-12 items-center justify-center border border-border bg-background text-primary">
-              <Icon className="h-5 w-5" aria-hidden="true" />
+            <span className="flex h-16 w-full max-w-[112px] items-center justify-center rounded-full border border-border bg-background transition-colors group-hover:bg-secondary">
+              <Icon className={`h-6 w-6 ${tone}`} aria-hidden="true" />
             </span>
             <span className="text-center leading-tight">{label}</span>
           </Button>

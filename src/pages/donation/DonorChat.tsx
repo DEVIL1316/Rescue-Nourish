@@ -37,6 +37,7 @@ import {
 } from '@/components/donation/PrivateChatParts';
 import {
   Building2,
+  Camera,
   CircleAlert,
   HandHeart,
   MapPin,
@@ -725,8 +726,21 @@ export default function DonorChat() {
                       maxLength={1000}
                       rows={2}
                       disabled={(activeMode === 'community' && !role) || (activeMode === 'private' && !activePartnerId) || sending || processingImage}
-                      className="min-h-[52px] resize-none"
+                      className="min-h-[52px] min-w-0 flex-1 resize-none"
                     />
+                    {activeMode === 'private' && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        aria-label="Take a photo"
+                        title="Take a photo"
+                        disabled={sending || processingImage || !activePartnerId}
+                        onClick={openCamera}
+                      >
+                        <Camera className="h-4 w-4" />
+                      </Button>
+                    )}
                     <Button type="submit" size="icon" aria-label="Send message" disabled={(!draft.trim() && !pendingImage) || sending || processingImage || (activeMode === 'community' && !role) || (activeMode === 'private' && !activePartnerId)}>
                       <Send className="h-4 w-4" />
                     </Button>
@@ -734,6 +748,7 @@ export default function DonorChat() {
                   {activeMode === 'private' && attachmentTrayOpen && (
                     <ChatAttachmentTray
                       disabled={sending || processingImage || !activePartnerId}
+                      onClose={() => setAttachmentTrayOpen(false)}
                       onGallery={openGallery}
                       onCamera={openCamera}
                       onLocation={openLocationConsent}
