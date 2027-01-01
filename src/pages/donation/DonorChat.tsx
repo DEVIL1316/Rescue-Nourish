@@ -757,7 +757,6 @@ export default function DonorChat() {
 
       <NewConversationDialog
         open={newConversationOpen}
-        onOpenChange={setNewConversationOpen}
         contacts={contacts}
         loading={contactsLoading}
         kindFilter={contactKindFilter}
