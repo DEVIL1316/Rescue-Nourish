@@ -15,7 +15,7 @@
 
 # Chat attachment tray
 
-- [ ] Add an expandable composer tray for gallery, camera, location, NGO, orphanage, and donation sharing.
-- [ ] Compress and securely send private chat images; render them in the conversation.
-- [ ] Test image attachment parsing and private-message previews.
-- [ ] Verify the sharing tray and image rendering in the preview.
+- [x] Add an expandable composer tray for gallery, camera, location, NGO, orphanage, and donation sharing.
+- [x] Compress and securely send private chat images; render them in the conversation.
+- [x] Test image attachment parsing and private-message previews.
+- [x] Verify the sharing tray and image rendering in the preview.

@@ -183,6 +183,7 @@ export function privateMessagePreview(message: Pick<PrivateChatMessage, 'content
           ? 'Shared an attachment'
           : '';
 
-  if (content && attachment) return `${content} · ${attachment}`;
-  return content || attachment || 'Private message';
+  const displayContent = image && content === 'Shared an image' ? '' : content;
+  if (displayContent && attachment) return `${displayContent} · ${attachment}`;
+  return displayContent || attachment || 'Private message';
 }

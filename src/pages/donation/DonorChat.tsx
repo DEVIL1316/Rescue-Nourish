@@ -501,104 +501,84 @@ export default function DonorChat() {
           </div>
         </header>
 
-        <div className="grid min-h-[620px] overflow-hidden border border-border bg-card md:grid-cols-[270px_minmax(0,1fr)]">
-          <aside className="border-b border-border md:border-b-0 md:border-r">
-            <div className="grid grid-cols-2 gap-1 border-b border-border p-3">
-              <Button type="button" size="sm" variant={activeMode === 'community' ? 'secondary' : 'ghost'} onClick={() => setActiveMode('community')}>
-                <Users className="mr-2 h-4 w-4" /> Community
-              </Button>
-              <Button type="button" size="sm" variant={activeMode === 'private' ? 'secondary' : 'ghost'} onClick={() => setActiveMode('private')}>
-                <MessageCircle className="mr-2 h-4 w-4" /> Direct
-                {unreadTotal > 0 && <span className="ml-1 font-mono text-xs">{unreadTotal}</span>}
-              </Button>
+        <div className="flex min-h-[620px] min-w-0 flex-col overflow-hidden border border-border bg-card">
+          <div className="border-b border-border p-3 sm:p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-1">
+                <Button type="button" size="sm" variant={activeMode === 'community' ? 'secondary' : 'ghost'} onClick={() => setActiveMode('community')}>
+                  <Users className="mr-2 h-4 w-4" /> Community
+                </Button>
+                <Button type="button" size="sm" variant={activeMode === 'private' ? 'secondary' : 'ghost'} onClick={() => setActiveMode('private')}>
+                  <MessageCircle className="mr-2 h-4 w-4" /> Direct
+                  {unreadTotal > 0 && <span className="ml-1 font-mono text-xs">{unreadTotal}</span>}
+                </Button>
+              </div>
+              <div className="flex items-center gap-2">
+                {activeMode === 'community' && role && (
+                  <span className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
+                    <Building2 className="h-4 w-4 text-accent" /> {roleLabels[role]}
+                  </span>
+                )}
+                {activeMode === 'private' && (
+                  <Button type="button" size="sm" variant="outline" onClick={() => setNewConversationOpen(true)}>
+                    <Plus className="mr-2 h-4 w-4" /> New conversation
+                  </Button>
+                )}
+              </div>
             </div>
 
             {activeMode === 'community' ? (
-              <>
-                <div className="flex items-center gap-2 px-4 py-4">
-                  <Users className="h-4 w-4 text-primary" />
-                  <h2 className="text-sm font-bold">Community rooms</h2>
-                </div>
-                <div className="flex gap-2 overflow-x-auto px-3 pb-3 md:block md:space-y-1 md:overflow-visible">
-                  {visibleChannels.map(channel => {
-                    const selected = channel.id === (currentChannel?.id ?? activeChannel);
-                    return (
-                      <Button
-                        key={channel.id}
-                        type="button"
-                        variant={selected ? 'secondary' : 'ghost'}
-                        className="h-auto min-w-[190px] justify-start whitespace-normal px-3 py-3 text-left md:w-full"
-                        onClick={() => setActiveChannel(channel.id)}
-                      >
-                        <span className="block">
-                          <span className="block text-sm font-semibold">{channel.label}</span>
-                          <span className="mt-1 block text-xs font-normal text-muted-foreground">{channel.description}</span>
-                        </span>
-                      </Button>
-                    );
-                  })}
-                </div>
-                <div className="hidden border-t border-border p-4 text-xs text-muted-foreground md:block">
-                  <div className="flex items-center gap-2 font-semibold text-foreground">
-                    <Building2 className="h-4 w-4 text-accent" />
-                    {role ? roleLabels[role] : 'Loading role'}
-                  </div>
-                  <p className="mt-2">Community notes are separate from private conversations.</p>
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="flex items-center justify-between gap-2 px-4 py-4">
-                  <div className="flex items-center gap-2">
-                    <MessageCircle className="h-4 w-4 text-primary" />
-                    <h2 className="text-sm font-bold">Direct messages</h2>
-                  </div>
-                  <Button type="button" variant="outline" size="icon" className="h-8 w-8 shrink-0" aria-label="Start a private conversation" title="Start a private conversation" onClick={() => setNewConversationOpen(true)}>
-                    <Plus className="h-4 w-4" />
-                  </Button>
-                </div>
-                <div className="max-h-72 space-y-1 overflow-y-auto px-3 pb-3 md:max-h-[420px]">
-                  {threads.map(thread => (
+              <div className="mt-3 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Community rooms">
+                {visibleChannels.map(channel => {
+                  const selected = channel.id === (currentChannel?.id ?? activeChannel);
+                  return (
                     <Button
-                      key={thread.partnerId}
+                      key={channel.id}
                       type="button"
-                      variant={thread.partnerId === activePartnerId ? 'secondary' : 'ghost'}
-                      className="h-auto w-full justify-start gap-3 whitespace-normal px-3 py-3 text-left"
-                      onClick={() => { setActivePartnerId(thread.partnerId); setActiveMode('private'); }}
+                      variant={selected ? 'secondary' : 'ghost'}
+                      className="h-auto min-w-[190px] shrink-0 justify-start whitespace-normal px-3 py-3 text-left"
+                      onClick={() => setActiveChannel(channel.id)}
                     >
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center bg-muted text-xs font-bold text-foreground" aria-hidden="true">{initials(thread.name)}</span>
-                      <span className="min-w-0 flex-1">
-                        <span className="flex items-center justify-between gap-2">
-                          <span className="truncate text-sm font-semibold">{thread.name}</span>
-                          {thread.unreadCount > 0 && <Badge variant="secondary" className="shrink-0 font-mono">{thread.unreadCount}</Badge>}
-                        </span>
-                        <span className="mt-1 block truncate text-xs font-normal text-muted-foreground">{privateMessagePreview(thread.lastMessage)}</span>
+                      <span className="block">
+                        <span className="block text-sm font-semibold">{channel.label}</span>
+                        <span className="mt-1 block text-xs font-normal text-muted-foreground">{channel.description}</span>
                       </span>
                     </Button>
-                  ))}
-                  {contactsLoading && threads.length === 0 && <p className="px-2 py-6 text-center text-xs text-muted-foreground">Loading your conversations…</p>}
-                  {!contactsLoading && threads.length === 0 && (
-                    <p className="px-2 py-6 text-center text-xs text-muted-foreground">No private conversations yet.</p>
-                  )}
-                </div>
-                <div className="border-t border-border p-3">
-                  <Button type="button" variant="outline" className="w-full" onClick={() => setNewConversationOpen(true)}>
-                    <Plus className="mr-2 h-4 w-4" /> New conversation
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="mt-3 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Private conversations">
+                {threads.map(thread => (
+                  <Button
+                    key={thread.partnerId}
+                    type="button"
+                    variant={thread.partnerId === activePartnerId ? 'secondary' : 'ghost'}
+                    className="h-auto min-w-[220px] max-w-[280px] shrink-0 justify-start gap-3 whitespace-normal px-3 py-2 text-left"
+                    onClick={() => { setActivePartnerId(thread.partnerId); setActiveMode('private'); }}
+                  >
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center bg-muted text-xs font-bold text-foreground" aria-hidden="true">{initials(thread.name)}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center justify-between gap-2">
+                        <span className="truncate text-sm font-semibold">{thread.name}</span>
+                        {thread.unreadCount > 0 && <Badge variant="secondary" className="shrink-0 font-mono">{thread.unreadCount}</Badge>}
+                      </span>
+                      <span className="mt-1 block truncate text-xs font-normal text-muted-foreground">{privateMessagePreview(thread.lastMessage)}</span>
+                    </span>
                   </Button>
-                </div>
-              </>
+                ))}
+                {contactsLoading && threads.length === 0 && <p className="px-2 py-3 text-xs text-muted-foreground">Loading your conversations…</p>}
+                {!contactsLoading && threads.length === 0 && <p className="px-2 py-3 text-xs text-muted-foreground">No private conversations yet. Start one above.</p>}
+              </div>
             )}
-          </aside>
+          </div>
 
-          <div className="flex min-h-[560px] min-w-0 flex-col">
+          <div className="flex min-h-[560px] min-w-0 flex-1 flex-col">
             {activeMode === 'private' && !activePartnerId ? (
               <div className="flex flex-1 flex-col items-center justify-center px-6 py-16 text-center">
                 <MessageCircle className="h-8 w-8 text-primary" />
                 <p className="mt-4 font-semibold">Your direct conversations</p>
-                <p className="mt-1 max-w-sm text-sm text-muted-foreground">Choose a conversation or start one with an NGO, orphanage, or food donor.</p>
-                <Button type="button" className="mt-5" onClick={() => setNewConversationOpen(true)}>
-                  <Plus className="mr-2 h-4 w-4" /> Start a conversation
-                </Button>
+                <p className="mt-1 max-w-sm text-sm text-muted-foreground">Choose a saved conversation above, or use New conversation to contact an NGO, orphanage, or food donor.</p>
               </div>
             ) : (
               <>

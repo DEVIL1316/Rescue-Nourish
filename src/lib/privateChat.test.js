@@ -47,6 +47,13 @@ describe('private chat previews', () => {
     expect(privateMessagePreview({
       content: 'Shared an image',
       attachment: { kind: 'image', data: 'data:image/jpeg;base64,aGVsbG8=' },
-    })).toBe('Shared an image · Shared an image');
+    })).toBe('Shared an image');
+  });
+
+  test('keeps an image caption in the conversation preview', () => {
+    expect(privateMessagePreview({
+      content: 'Fresh vegetables for this evening',
+      attachment: { kind: 'image', data: 'data:image/jpeg;base64,aGVsbG8=' },
+    })).toBe('Fresh vegetables for this evening · Shared an image');
   });
 });
